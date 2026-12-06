@@ -1,0 +1,85 @@
+{
+  "engine": "piper-tts (Python, CPU, onnxruntime)",
+  "voices": [
+    {
+      "folder": "piper-issai-m2",
+      "label": "Piper ISSAI high — муж. M2",
+      "model": "kk_KZ-issai-high",
+      "speaker": 0,
+      "model_mb": 127.9,
+      "synth_seconds": 24.71,
+      "audio_seconds": 178.16,
+      "real_time_factor": 0.139
+    },
+    {
+      "folder": "piper-issai-iseke",
+      "label": "Piper ISSAI high — муж. Iseke",
+      "model": "kk_KZ-issai-high",
+      "speaker": 1,
+      "model_mb": 127.9,
+      "synth_seconds": 29.19,
+      "audio_seconds": 215.72,
+      "real_time_factor": 0.135
+    },
+    {
+      "folder": "piper-issai-f3",
+      "label": "Piper ISSAI high — жен. F3",
+      "model": "kk_KZ-issai-high",
+      "speaker": 2,
+      "model_mb": 127.9,
+      "synth_seconds": 24.92,
+      "audio_seconds": 176.74,
+      "real_time_factor": 0.141
+    },
+    {
+      "folder": "piper-issai-raya",
+      "label": "Piper ISSAI high — жен. Raya",
+      "model": "kk_KZ-issai-high",
+      "speaker": 3,
+      "model_mb": 127.9,
+      "synth_seconds": 24.71,
+      "audio_seconds": 175.55,
+      "real_time_factor": 0.141
+    },
+    {
+      "folder": "piper-issai-f1",
+      "label": "Piper ISSAI high — жен. F1",
+      "model": "kk_KZ-issai-high",
+      "speaker": 4,
+      "model_mb": 127.9,
+      "synth_seconds": 23.78,
+      "audio_seconds": 171.42,
+      "real_time_factor": 0.139
+    },
+    {
+      "folder": "piper-issai-f2",
+      "label": "Piper ISSAI high — жен. F2",
+      "model": "kk_KZ-issai-high",
+      "speaker": 5,
+      "model_mb": 127.9,
+      "synth_seconds": 24.1,
+      "audio_seconds": 175.15,
+      "real_time_factor": 0.138
+    },
+    {
+      "folder": "piper-xlow-raya",
+      "label": "Piper raya x_low (лёгкая модель) — жен.",
+      "model": "kk_KZ-raya-x_low",
+      "speaker": null,
+      "model_mb": 28.1,
+      "synth_seconds": 2.55,
+      "audio_seconds": 174.04,
+      "real_time_factor": 0.015
+    },
+    {
+      "folder": "piper-xlow-iseke",
+      "label": "Piper iseke x_low (лёгкая модель) — муж.",
+      "model": "kk_KZ-iseke-x_low",
+      "speaker": null,
+      "model_mb": 28.1,
+      "synth_seconds": 3.05,
+      "audio_seconds": 220.16,
+      "real_time_factor": 0.014
+    }
+  ]
+}

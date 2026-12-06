@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка голосов устройства — Алия, этап H1</title>
+  <style>
+    body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; padding: 16px; line-height: 1.45; background: #0b1230; color: #fff; }
+    main { max-width: 820px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.15rem; margin-top: 22px; }
+    label { display: block; font-weight: 600; margin-top: 12px; }
+    select, input, button, textarea { font: inherit; }
+    select, input[type=range] { width: 100%; min-height: 48px; }
+    select { border-radius: 10px; padding: 8px; background: #111a3d; color: #fff; border: 2px solid #5a72c4; }
+    button { min-height: 64px; min-width: 64px; padding: 10px 16px; border-radius: 16px; border: 2px solid #9bb3ff; background: #1c2658; color: #fff; font-weight: 700; cursor: pointer; margin: 10px 8px 0 0; }
+    :focus-visible { outline: 4px solid #ffe066; outline-offset: 3px; }
+    .box { background: #111a3d; border: 1px solid #5a72c4; border-radius: 14px; padding: 14px; margin-top: 12px; }
+    .yes { color: #7dffa8; font-weight: 700; } .no { color: #ffb3b3; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    td, th { text-align: left; padding: 6px; border-top: 1px solid #2a3570; }
+    textarea { width: 100%; min-height: 160px; border-radius: 10px; background: #070c22; color: #cfe; border: 1px solid #5a72c4; padding: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Проверка голосов на этом устройстве</h1>
+  <p>Страница показывает, какие голоса браузер даёт веб-приложениям (а значит, и «Алие»): есть ли настоящий казахский голос <code>kk-KZ</code>, работает ли он на устройстве или через интернет. Ничего никуда не отправляется.</p>
+
+  <div class="box" role="status" aria-live="polite">
+    <p id="verdict">Загружаю список голосов…</p>
+    <p id="env"></p>
+  </div>
+
+  <h2>Прослушать</h2>
+  <label for="voiceSel">Голос</label>
+  <select id="voiceSel"></select>
+  <label for="phraseSel">Фраза</label>
+  <select id="phraseSel"></select>
+  <label for="rate">Скорость: <span id="rateVal">1.0</span></label>
+  <input id="rate" type="range" min="0.6" max="1.6" step="0.1" value="1">
+  <label for="volume">Громкость: <span id="volVal">1.0</span></label>
+  <input id="volume" type="range" min="0.1" max="1" step="0.1" value="1">
+  <button id="playBtn" type="button">▶ Прослушать</button>
+  <button id="stopBtn" type="button">■ Стоп</button>
+
+  <h2>Все голоса</h2>
+  <div class="box"><table><thead><tr><th>Название</th><th>Язык</th><th>Где работает</th></tr></thead><tbody id="voiceTable"></tbody></table></div>
+
+  <h2>Отчёт</h2>
+  <p>Нажмите «Скопировать отчёт» и пришлите текст разработчику. В отчёте только название браузера и список голосов.</p>
+  <textarea id="report" readonly aria-label="Текст отчёта"></textarea>
+  <button id="copyBtn" type="button">Скопировать отчёт</button>
+</main>
+
+<script src="../samples/tts/data.js" onerror="window.TTS_DATA=null"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const FALLBACK = [
+    { id: 'kk03', lang: 'kk', text: 'Қызыл қалпақ киген қыз қаладан қайтты.' },
+    { id: 'kk13', lang: 'kk', text: 'Алдыңызда, шамамен екі қадам жерде, ашық есік тұр. Оң жағында баспалдақ бар, бірақ камера бәрін көрмейді, абай болыңыз.' },
+    { id: 'kk17n', lang: 'kk', text: 'Бұл бес мың теңгелік купюра. Барлығы он екі мың бес жүз теңге.' },
+    { id: 'ru01', lang: 'ru', text: 'Камера включена. Спросите, что перед ней.' }
+  ];
+  const phrases = (window.TTS_DATA && window.TTS_DATA.phrases) || FALLBACK;
+  phrases.forEach((p, i) => $('phraseSel').add(new Option(`${p.id}: ${p.text.slice(0, 70)}`, i)));
+
+  let voices = [];
+  function load() {
+    if (!('speechSynthesis' in window)) {
+      $('verdict').innerHTML = '<span class="no">Этот браузер не поддерживает синтез речи.</span>';
+      return;
+    }
+    voices = speechSynthesis.getVoices().slice().sort((a, b) => (/^kk/i.test(b.lang) - /^kk/i.test(a.lang)) || (/^ru/i.test(b.lang) - /^ru/i.test(a.lang)) || a.name.localeCompare(b.name));
+    const sel = $('voiceSel'); sel.length = 0;
+    voices.forEach((v, i) => sel.add(new Option(`${v.name} (${v.lang})${v.localService ? '' : ' — через интернет'}`, i)));
+    const tb = $('voiceTable'); tb.textContent = '';
+    voices.forEach(v => {
+      const tr = document.createElement('tr');
+      [v.name, v.lang, v.localService ? 'на устройстве' : 'через интернет'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.append(td); });
+      tb.append(tr);
+    });
+    const kk = voices.filter(v => /^kk/i.test(v.lang));
+    const ru = voices.filter(v => /^ru/i.test(v.lang));
+    $('verdict').innerHTML = kk.length
+      ? `<span class="yes">Казахский голос есть: ${kk.map(v => v.name + (v.localService ? ' (на устройстве)' : ' (через интернет)')).join(', ')}.</span>`
+      : `<span class="no">Казахского голоса (kk-KZ) нет.</span> Казахский текст будет читаться другим голосом с акцентом. Русских голосов: ${ru.length}.`;
+    $('env').textContent = `Браузер: ${navigator.userAgent}. Всего голосов: ${voices.length}, из них через интернет: ${voices.filter(v => !v.localService).length}.`;
+    $('report').value = [
+      'Отчёт voice-lab (Алия, H1) — ' + new Date().toISOString().slice(0, 10),
+      'Браузер: ' + navigator.userAgent,
+      'Установлено как приложение: ' + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'да' : 'нет'),
+      'Всего голосов: ' + voices.length,
+      'Казахские: ' + (kk.map(v => `${v.name} [${v.lang}, ${v.localService ? 'локальный' : 'онлайн'}]`).join('; ') || 'нет'),
+      'Русские: ' + (ru.map(v => `${v.name} [${v.localService ? 'локальный' : 'онлайн'}]`).join('; ') || 'нет')
+    ].join('\n');
+    if (kk.length) sel.value = String(voices.indexOf(kk[0]));
+  }
+  if ('speechSynthesis' in window) {
+    load();
+    speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', load) : (speechSynthesis.onvoiceschanged = load);
+    setTimeout(load, 1500); // некоторые браузеры загружают облачные голоса с задержкой
+  } else load();
+
+  $('rate').addEventListener('input', e => { $('rateVal').textContent = (+e.target.value).toFixed(1); });
+  $('volume').addEventListener('input', e => { $('volVal').textContent = (+e.target.value).toFixed(1); });
+  $('playBtn').addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const p = phrases[+$('phraseSel').value];
+    const u = new SpeechSynthesisUtterance(p.text);
+    const v = voices[+$('voiceSel').value];
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = p.lang === 'kk' ? 'kk-KZ' : 'ru-RU';
+    u.rate = +$('rate').value; u.volume = +$('volume').value;
+    setTimeout(() => speechSynthesis.speak(u), 80);
+  });
+  $('stopBtn').addEventListener('click', () => 'speechSynthesis' in window && speechSynthesis.cancel());
+  $('copyBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('report').value); $('copyBtn').textContent = 'Скопировано'; }
+    catch { $('report').select(); document.execCommand && document.execCommand('copy'); }
+  });
+})();
+</script>
+</body>
+</html>

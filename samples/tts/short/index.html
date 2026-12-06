@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Қай дауыс түсініктірек? — сравнение двух голосов</title>
+<style>
+  :root { color-scheme: dark; --bg:#070c22; --card:#111a3d; --line:#2b3a78; --text:#f2f4ff; --muted:#b9c1e6; --accent:#ffd34d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.5rem; margin: .2em 0 .4em; }
+  h2 { font-size: 1.15rem; margin: 0 0 .5em; }
+  p, li { color: var(--muted); }
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; }
+  .play { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+  button { min-height: 64px; min-width: 64px; font: inherit; font-weight: 700; color: var(--text); background: #1d2a63; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; padding: 8px 14px; }
+  button[aria-pressed="true"] { background: #3a4fb0; border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0 0; padding: 8px 10px; }
+  legend { font-weight: 700; padding: 0 6px; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .choices label, .errs label { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .errs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  input[type=radio], input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--accent); }
+  input[type=text], textarea { width: 100%; font: inherit; color: var(--text); background: #0b1230; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; }
+  details { margin-top: 8px; color: var(--muted); }
+  summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  .txt { margin: 4px 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  #progress { font-weight: 700; color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 520px) { .choices { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1><span lang="kk">Қай дауыс түсініктірек?</span> / Какой голос понятнее?</h1>
+  <p lang="kk">14 қысқа сөйлем, әрқайсысы екі дауыспен: A және B. Тыңдап, қайсысын түсіну оңай екенін таңдаңыз. Дауыстың әдемілігін емес, анықтығын бағалаңыз: сандар, мекенжайлар, әріптер дұрыс естіле ме.</p>
+  <p>14 коротких фраз, каждая двумя голосами — A и B. Послушайте и выберите, какой понятнее. Оценивайте разборчивость и правильность (числа, адреса, буквы), а не тембр. Голоса — женский и мужской, поэтому полностью скрыть их нельзя; буквы A и B случайно меняются от фразы к фразе, чтобы порядок прослушивания не влиял на выбор. Имена голосов видны в итоге. Ответы сохраняются в этом браузере.</p>
+  <p id="progress" aria-live="polite"></p>
+
+  <div id="cards"></div>
+
+  <section class="card" aria-labelledby="totalH">
+    <h2 id="totalH"><span lang="kk">Жалпы пікір</span> / Общее мнение</h2>
+    <fieldset>
+      <legend><span lang="kk">Жалпы қай дауыс көмекшіге жақсы?</span> / Какой голос в целом лучше для помощника? <span class="sr-only">(здесь голоса названы прямо)</span></legend>
+      <div class="choices" id="overall"></div>
+    </fieldset>
+    <label for="overallComment" class="sr-only">Общий комментарий</label>
+    <textarea id="overallComment" rows="3" placeholder="Пікір / Комментарий (необязательно)"></textarea>
+    <div class="bar">
+      <button type="button" id="resultBtn"><span lang="kk">Нәтиже</span> / Итог</button>
+      <button type="button" id="csvBtn">CSV <span lang="kk">жүктеу</span> / скачать</button>
+      <button type="button" id="resetBtn"><span lang="kk">Басынан</span> / Сбросить</button>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+  <p>Озвучено локальной моделью Piper (kk_KZ-issai-high). Числа, даты и сокращения заранее переведены в слова модулем <code>lib/normalize-kk.mjs</code>. Качество казахской речи носителем языка ещё не подтверждено — для этого и нужна эта страница.</p>
+</main>
+<div id="sr" class="sr-only" aria-live="assertive"></div>
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.SHORT_DATA, KEY = 'aliya_short_ab_v1';
+  const CH = [['A', 'A'], ['B', 'B'], ['same', '<span lang="kk">Бірдей</span> / Одинаково']];
+  let st = load();
+  const audio = new Audio();
+  let playingBtn = null;
+
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.swap) return s; } catch {}
+    const swap = {};
+    for (const p of D.phrases) swap[p.id] = Math.random() < 0.5;
+    return { swap, ans: {}, overall: '', overallComment: '' };
+  }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+  const voiceOf = (id, letter) => D.voices[(letter === 'A') === !st.swap[id] ? 0 : 1];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const say = t => { const sr = document.getElementById('sr'); sr.textContent = ''; setTimeout(() => sr.textContent = t, 30); };
+
+  function radios(name, current) {
+    return CH.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}"${current === v ? ' checked' : ''}> ${l}</label>`).join('');
+  }
+
+  function render() {
+    const n = D.phrases.length;
+    document.getElementById('cards').innerHTML = D.phrases.map((p, i) => {
+      const a = st.ans[p.id] || {};
+      return `<section class="card" data-id="${p.id}" aria-labelledby="h-${p.id}">
+        <h2 id="h-${p.id}">${i + 1} / ${n}. ${esc(p.focus)}</h2>
+        <div class="play">
+          <button type="button" data-play="A" aria-pressed="false" aria-label="Тыңдау A, ${i + 1}-сөйлем / Слушать A, фраза ${i + 1}">▶ A</button>
+          <button type="button" data-play="B" aria-pressed="false" aria-label="Тыңдау B, ${i + 1}-сөйлем / Слушать B, фраза ${i + 1}">▶ B</button>
+        </div>
+        <fieldset>
+          <legend><span lang="kk">Қайсысы түсініктірек?</span> / Что понятнее?</legend>
+          <div class="choices">${radios('c-' + p.id, a.choice)}</div>
+        </fieldset>
+        <div class="errs">
+          <label><input type="checkbox" data-err="A"${a.errA ? ' checked' : ''}> <span><span lang="kk">A-да қате бар</span> / у A ошибка</span></label>
+          <label><input type="checkbox" data-err="B"${a.errB ? ' checked' : ''}> <span><span lang="kk">B-да қате бар</span> / у B ошибка</span></label>
+        </div>
+        <label for="cm-${p.id}" class="sr-only">Комментарий к фразе ${i + 1}</label>
+        <input type="text" id="cm-${p.id}" data-comment value="${esc(a.comment || '')}" placeholder="Қай сөз қате? / Какое слово неправильно? (необязательно)">
+        <details><summary><span lang="kk">Мәтінді көрсету</span> / Показать текст</summary>
+          <p class="txt" lang="kk">${esc(p.raw)}</p>
+          <p class="txt">Озвучено как: <span lang="kk">${esc(p.spoken)}</span></p>
+        </details>
+      </section>`;
+    }).join('');
+    document.getElementById('overall').innerHTML = [...D.voices.map((v, i) => [String(i), v.kind]), ['same', CH[2][1]]]
+      .map(([v, l]) => `<label><input type="radio" name="overall" value="${v}"${st.overall === v ? ' checked' : ''}> ${l}</label>`).join('');
+    document.getElementById('overallComment').value = st.overallComment || '';
+    progress();
+  }
+
+  function progress() {
+    const done = D.phrases.filter(p => st.ans[p.id] && st.ans[p.id].choice).length;
+    document.getElementById('progress').textContent = `Бағаланды / Оценено: ${done} из ${D.phrases.length}`;
+  }
+
+  function stop() {
+    audio.pause();
+    if (playingBtn) { playingBtn.setAttribute('aria-pressed', 'false'); playingBtn = null; }
+  }
+  audio.addEventListener('ended', stop);
+  audio.addEventListener('error', () => { stop(); say('Файл не воспроизводится / Файл ойнатылмады'); });
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button[data-play]');
+    if (!b) return;
+    const id = b.closest('[data-id]').dataset.id, wasPlaying = b === playingBtn;
+    stop();
+    if (wasPlaying) return;               // повторное нажатие останавливает
+    audio.src = `${voiceOf(id, b.dataset.play).folder}/${id}.mp3`;
+    audio.currentTime = 0;
+    playingBtn = b; b.setAttribute('aria-pressed', 'true');
+    audio.play().catch(() => stop());
+  });
+
+  document.addEventListener('change', e => {
+    const el = e.target, card = el.closest('[data-id]');
+    if (el.name === 'overall') st.overall = el.value;
+    else if (el.id === 'overallComment') st.overallComment = el.value;
+    else if (card) {
+      const a = st.ans[card.dataset.id] ||= {};
+      if (el.type === 'radio') a.choice = el.value;
+      else if (el.dataset.err) a['err' + el.dataset.err] = el.checked;
+      else if ('comment' in el.dataset) a.comment = el.value;
+    }
+    save(); progress();
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id === 'overallComment') { st.overallComment = e.target.value; save(); }
+    else if ('comment' in e.target.dataset) {
+      (st.ans[e.target.closest('[data-id]').dataset.id] ||= {}).comment = e.target.value; save();
+    }
+  });
+
+  // Общий вопрос: значения '0' / '1' — индекс голоса, 'same' — одинаково.
+  function overallName() {
+    if (st.overall === 'same') return 'одинаково';
+    return D.voices[+st.overall] && st.overall !== '' ? D.voices[+st.overall].label : '';
+  }
+
+  function rows() {
+    return D.phrases.map(p => {
+      const a = st.ans[p.id] || {}, A = voiceOf(p.id, 'A'), B = voiceOf(p.id, 'B');
+      const chosen = a.choice === 'A' ? A.label : a.choice === 'B' ? B.label : a.choice === 'same' ? 'одинаково' : '';
+      return { id: p.id, focus: p.focus, A: A.label, B: B.label, choice: a.choice || '', chosen,
+               errA: a.errA ? 'да' : '', errB: a.errB ? 'да' : '', comment: a.comment || '' };
+    });
+  }
+
+  document.getElementById('resultBtn').addEventListener('click', () => {
+    const r = rows(), tally = Object.fromEntries(D.voices.map(v => [v.label, 0]));
+    let same = 0, empty = 0;
+    for (const x of r) { if (x.chosen === 'одинаково') same++; else if (x.chosen) tally[x.chosen]++; else empty++; }
+    const errs = Object.fromEntries(D.voices.map(v => [v.label, 0]));
+    for (const x of r) { if (x.errA) errs[x.A]++; if (x.errB) errs[x.B]++; }
+    const overallLabel = overallName() || '—';
+    document.getElementById('result').innerHTML = `<table><caption class="sr-only">Итог</caption>
+      <tr><th>Голос</th><th>Понятнее (фраз)</th><th>Отмечено ошибок</th></tr>
+      ${D.voices.map(v => `<tr><td>${esc(v.label)}</td><td>${tally[v.label]}</td><td>${errs[v.label]}</td></tr>`).join('')}
+      <tr><td>Одинаково</td><td>${same}</td><td></td></tr>
+      <tr><td>Без ответа</td><td>${empty}</td><td></td></tr></table>
+      <p>Общий выбор: ${esc(overallLabel)}</p>`;
+    say(`Итог: ${D.voices.map(v => `${v.label} — ${tally[v.label]}`).join(', ')}, одинаково — ${same}, без ответа — ${empty}.`);
+  });
+
+  document.getElementById('csvBtn').addEventListener('click', () => {
+    const q = v => `"${String(v).replace(/"/g, '""')}"`;
+    const head = ['фраза', 'что проверяем', 'голос A', 'голос B', 'выбор', 'понятнее', 'ошибка у A', 'ошибка у B', 'комментарий'];
+    const lines = [head, ...rows().map(x => [x.id, x.focus, x.A, x.B, x.choice, x.chosen, x.errA, x.errB, x.comment])];
+    const overallLabel = overallName();
+    lines.push(['итог', 'общий выбор', D.voices[0].label, D.voices[1].label, st.overall || '', overallLabel, '', '', st.overallComment || '']);
+    const blob = new Blob(['﻿' + lines.map(l => l.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'aliya-voice-ab.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    say('Файл сохранён / Файл сақталды');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (!confirm('Удалить все ответы? / Барлық жауапты өшіру керек пе?')) return;
+    stop(); localStorage.removeItem(KEY); st = load(); render();
+    document.getElementById('result').textContent = '';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

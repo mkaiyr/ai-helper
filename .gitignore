@@ -1,0 +1,15 @@
+# Зависимости разработки
+node_modules/
+
+# Секреты: ключи только здесь или в переменных окружения Netlify
+.env
+.env.*
+!.env.example
+
+# Служебные папки
+.netlify/
+test-results/
+playwright-report/
+
+# Сборка
+dist/

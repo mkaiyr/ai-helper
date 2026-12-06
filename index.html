@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://nominatim.openstreetmap.org https://geocoding-api.open-meteo.com https://api.open-meteo.com; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1230">
+  <meta name="description" content="Алия — голосовой помощник для незрячих и слабовидящих на русском и казахском языках.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Алия">
+  <title>Алия — помощник для незрячих</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icons/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#talkBtn" data-i18n="skip">Перейти к кнопке «Говорить»</a>
+
+  <main id="app">
+    <header class="top">
+      <div class="brand">
+        <h1>Алия</h1>
+        <p class="sub" data-i18n="sub">Голосовой помощник для незрячих</p>
+      </div>
+      <div class="top-actions">
+        <button id="langBtn" class="lang" type="button" aria-keyshortcuts="Alt+L" aria-describedby="langHint" lang="kk">Қазақша</button>
+        <span id="langHint" class="sr-only" data-i18n="langBtnHint">Сменить язык интерфейса и речи</span>
+        <button id="stopBtn" class="stop" type="button" aria-keyshortcuts="Escape">
+          <span aria-hidden="true">■</span> <span data-i18n="stop">Стоп</span>
+        </button>
+      </div>
+    </header>
+
+    <p id="status" class="status" aria-live="off">Готова помочь</p>
+    <p id="net" class="net" hidden data-i18n="offlineBadge">Нет интернета — работают только функции без сети</p>
+
+    <button id="talkBtn" class="talk" type="button" aria-keyshortcuts="Alt+M">
+      <span class="orb" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="72" height="72" fill="none">
+          <rect x="23" y="6" width="18" height="33" rx="9" fill="#fff"/>
+          <path d="M15 30v3a17 17 0 0034 0v-3M32 50v8M23 58h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span id="talkLabel" class="talk-label">Говорить</span>
+      <span id="talkHint" class="talk-hint">Нажмите и скажите, что нужно</span>
+      <span id="heard" class="heard" aria-hidden="true"></span>
+    </button>
+
+    <section id="consentCard" class="panel install" hidden aria-labelledby="consentTitle">
+      <h2 id="consentTitle" data-i18n="consentTitle">Согласие на обработку в интернете</h2>
+      <p class="install-text" data-i18n="consentText"></p>
+      <div class="row">
+        <button id="consentYesBtn" type="button" data-i18n="consentYes">Согласен</button>
+        <button id="consentNoBtn" type="button" data-i18n="consentNo">Не сейчас</button>
+      </div>
+    </section>
+
+    <section id="updateCard" class="panel install" hidden aria-labelledby="updateTitle">
+      <h2 id="updateTitle" data-i18n="updateTitle">Доступна новая версия Алии</h2>
+      <p id="updateText" class="install-text" data-i18n="updateText">Обновление займёт пару секунд. Ваши настройки сохранятся.</p>
+      <div class="row">
+        <button id="updateNowBtn" type="button" data-i18n="updateNow">Обновить сейчас</button>
+        <button id="updateLaterBtn" type="button" data-i18n="updateLater">Позже</button>
+      </div>
+    </section>
+
+    <section id="installCard" class="panel install" hidden aria-labelledby="installTitle">
+      <h2 id="installTitle" data-i18n="installTitle">Установите Алию на телефон</h2>
+      <p id="installText" class="install-text"></p>
+      <div class="row">
+        <button id="installNowBtn" type="button" hidden data-i18n="install">Установить приложение</button>
+        <button id="installHowBtn" type="button" data-i18n="installHow">Как установить</button>
+        <button id="installLaterBtn" type="button" data-i18n="installLater">Не сейчас</button>
+      </div>
+    </section>
+
+    <nav class="grid" id="modes" aria-label="Режимы">
+      <button type="button" data-intent="scene" aria-keyshortcuts="Alt+D"><span aria-hidden="true">👁</span><b data-i18n="m_scene">Что вокруг</b></button>
+      <button type="button" data-intent="hand" aria-keyshortcuts="Alt+H"><span aria-hidden="true">✋</span><b data-i18n="m_hand">Что в руке</b></button>
+      <button type="button" data-intent="read" aria-keyshortcuts="Alt+T"><span aria-hidden="true">📄</span><b data-i18n="m_read">Прочитать текст</b></button>
+      <button type="button" data-intent="money"><span aria-hidden="true">💵</span><b data-i18n="m_money">Деньги</b></button>
+      <button type="button" data-intent="color"><span aria-hidden="true">🎨</span><b data-i18n="m_color">Цвет</b></button>
+      <button type="button" data-intent="findAsk"><span aria-hidden="true">🔍</span><b data-i18n="m_find">Найти предмет</b></button>
+      <button type="button" data-intent="where"><span aria-hidden="true">📍</span><b data-i18n="m_where">Где я</b></button>
+      <button type="button" data-intent="weather"><span aria-hidden="true">☁</span><b data-i18n="m_weather">Погода</b></button>
+      <button type="button" data-intent="time"><span aria-hidden="true">🕒</span><b data-i18n="m_time">Время и дата</b></button>
+      <button type="button" data-intent="sos" class="sos"><span aria-hidden="true">🆘</span><b data-i18n="m_sos">SOS</b></button>
+    </nav>
+
+    <section id="camPanel" class="panel" hidden data-i18n-label="camera" aria-label="Камера">
+      <video id="video" autoplay playsinline muted aria-hidden="true"></video>
+      <div class="row">
+        <button id="torchBtn" type="button" aria-pressed="false" hidden data-i18n="torch">Фонарик</button>
+        <button id="camCloseBtn" type="button" data-i18n="camClose">Закрыть камеру</button>
+      </div>
+    </section>
+
+    <section id="answerPanel" class="panel" aria-labelledby="answerTitle">
+      <h2 id="answerTitle" class="label" data-i18n="answerTitle">Ответ</h2>
+      <p id="answer" class="answer" aria-live="off"></p>
+      <div class="row">
+        <button id="repeatBtn" type="button" aria-keyshortcuts="Alt+R" data-i18n="repeat">Повторить</button>
+        <button type="button" data-intent="more" data-i18n="more">Подробнее</button>
+        <button type="button" data-intent="slower" data-i18n="slower">Медленнее</button>
+        <button type="button" data-intent="faster" data-i18n="faster">Быстрее</button>
+      </div>
+      <form id="askForm" class="ask">
+        <label for="askInput" data-i18n="askLabel">Написать вопрос</label>
+        <div class="row">
+          <input id="askInput" type="text" autocomplete="off" enterkeyhint="send" aria-keyshortcuts="Alt+Q">
+          <button type="submit" data-i18n="send">Отправить</button>
+        </div>
+      </form>
+    </section>
+
+    <details class="panel" id="settings">
+      <summary data-i18n="settings">Настройки</summary>
+
+      <fieldset>
+        <legend data-i18n="speechLegend">Как озвучивать ответы</legend>
+        <label class="check"><input type="radio" name="speechMode" value="tts"> <span data-i18n="modeTts">Голосом Алии</span></label>
+        <label class="check"><input type="radio" name="speechMode" value="reader"> <span data-i18n="modeReader">Через экранный диктор</span></label>
+      </fieldset>
+
+      <label class="check"><input id="handsFree" type="checkbox"> <span data-i18n="handsFree">Слушать постоянно</span></label>
+      <label class="check"><input id="wakeWord" type="checkbox"> <span data-i18n="wakeWord">Реагировать только на «Алия»</span></label>
+      <label class="check"><input id="vibrate" type="checkbox"> <span data-i18n="vibrate">Вибрация</span></label>
+      <label class="check"><input id="sounds" type="checkbox"> <span data-i18n="sounds">Звуковые сигналы</span></label>
+
+      <label for="voiceSel" data-i18n="voice">Голос</label>
+      <select id="voiceSel" aria-describedby="voiceHint"><option value="" data-i18n="voiceDefault">Системный голос</option></select>
+      <p id="voiceHint" class="hint" data-i18n="voiceHint"></p>
+      <label class="check" id="kkCloudSttRow"><input id="kkCloudStt" type="checkbox"> <span data-i18n="kkCloudStt">Распознавать казахскую речь через Gemini</span></label>
+
+      <label for="sosPhone" data-i18n="sosPhone">Телефон близкого для SOS</label>
+      <input id="sosPhone" type="tel" autocomplete="tel" placeholder="+7 700 000 00 00">
+
+      <label for="city" data-i18n="city">Город для погоды</label>
+      <input id="city" type="text" autocomplete="address-level2">
+
+      <label for="apiKey" data-i18n="apiKey">Ключ Gemini API</label>
+      <input id="apiKey" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint" data-i18n="keyHint"></p>
+
+      <label for="model" data-i18n="model">Модель</label>
+      <input id="model" type="text" spellcheck="false">
+
+      <div class="row">
+        <button id="saveBtn" type="button" data-i18n="save">Сохранить</button>
+        <button id="testVoiceBtn" type="button" data-i18n="testVoice">Проверить голос</button>
+        <button id="installBtn" type="button" hidden data-i18n="install">Установить приложение</button>
+        <button id="consentRevokeBtn" type="button" hidden data-i18n="consentRevoke">Отозвать согласие</button>
+      </div>
+      <p id="envHint" class="hint"></p>
+    </details>
+
+    <p class="safety" data-i18n="safety"></p>
+  </main>
+
+  <p id="sr" class="sr-only" aria-live="assertive"></p>
+
+  <script src="i18n.js"></script>
+  <script src="lib/prompts.js"></script>
+  <script src="lib/clip-key.js"></script>
+  <script src="voice.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

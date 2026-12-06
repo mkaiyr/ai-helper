@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сравнение казахских голосов — Алия, этап H1</title>
+  <style>
+    body { font-family: system-ui, "Segoe UI", sans-serif; margin: 0; padding: 16px; line-height: 1.45; background: #f6f7fb; color: #111; }
+    main { max-width: 1100px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; }
+    .note { background: #fff7d6; border: 1px solid #e6cf6a; padding: 12px; border-radius: 10px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; align-items: end; }
+    label { font-weight: 600; display: block; }
+    select, input, textarea, button { font: inherit; }
+    select, input[type=text] { min-height: 44px; padding: 6px 10px; border-radius: 8px; border: 1px solid #889; }
+    button { min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid #446; background: #2b3a8f; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: #2b3a8f; }
+    section.phrase { background: #fff; border: 1px solid #ccd; border-radius: 12px; padding: 14px; margin: 12px 0; }
+    .meta { color: #556; font-size: .9rem; }
+    .text { font-size: 1.15rem; margin: 6px 0 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 6px; border-top: 1px solid #e3e5ef; vertical-align: middle; }
+    audio { width: 220px; max-width: 100%; }
+    .score { display: inline-flex; gap: 2px; }
+    .score input { position: absolute; opacity: 0; }
+    .score label { font-weight: 500; min-width: 32px; min-height: 32px; display: inline-grid; place-items: center; border: 1px solid #99a; border-radius: 6px; cursor: pointer; }
+    .score input:checked + label { background: #2b3a8f; color: #fff; }
+    .score input:focus-visible + label { outline: 3px solid #f0a500; }
+    td input[type=text] { width: 100%; min-height: 36px; }
+    .missing { color: #999; }
+    @media (max-width: 760px) { thead { display: none; } tr, td { display: block; } td { border: 0; padding: 3px 0; } tr { border-top: 1px solid #ccd; padding: 8px 0; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Сравнение казахских голосов для «Алии»</h1>
+  <p class="note">
+    Для носителя казахского языка. Послушайте одну и ту же фразу разными голосами и оцените:
+    <b>понятность</b> (1 — трудно понять, 5 — всё понятно) и <b>естественность</b> (1 — роботизировано, с акцентом, 5 — как живой человек).
+    В поле «Ошибки» запишите неправильные ударения, буквы (ә, ғ, қ, ң, ө, ұ, ү, һ, і), числа.
+    Пары «цифры как есть» / «словами» показывают, нужно ли переводить числа в слова перед озвучкой.
+    Оценки сохраняются в этом браузере; кнопка «Выгрузить оценки» создаёт файл, который можно отправить.
+  </p>
+
+  <div class="controls">
+    <div><label for="evaluator">Ваше имя или инициалы (необязательно)</label><input id="evaluator" type="text" autocomplete="off"></div>
+    <div><label for="groupSel">Группа фраз</label><select id="groupSel"><option value="">Все</option></select></div>
+    <div><label for="hideNames">Названия голосов</label>
+      <select id="hideNames"><option value="show">Показывать</option><option value="hide">Скрыть (слепое сравнение)</option></select></div>
+    <button id="exportBtn" type="button">Выгрузить оценки (CSV)</button>
+    <button id="clearBtn" type="button" class="secondary">Очистить оценки</button>
+  </div>
+  <p id="summary" class="meta" role="status"></p>
+  <div id="list"></div>
+</main>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.TTS_DATA;
+  const KEY = 'aliya_tts_ratings_v1';
+  const ratings = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const save = () => localStorage.setItem(KEY, JSON.stringify(ratings));
+  const $ = id => document.getElementById(id);
+  // Для слепого сравнения — стабильные коды «Голос A, B, …» вместо названий.
+  const codes = Object.fromEntries(D.voices.map((v, i) => [v.folder, 'Голос ' + String.fromCharCode(65 + i)]));
+
+  [...new Set(D.phrases.map(p => p.group))].forEach(g => $('groupSel').add(new Option(g, g)));
+  $('evaluator').value = localStorage.getItem(KEY + '_who') || '';
+  $('evaluator').addEventListener('input', e => localStorage.setItem(KEY + '_who', e.target.value));
+
+  function scoreGroup(name, current, label) {
+    const wrap = document.createElement('span');
+    wrap.className = 'score'; wrap.setAttribute('role', 'radiogroup'); wrap.setAttribute('aria-label', label);
+    for (let i = 1; i <= 5; i++) {
+      const id = name + '_' + i;
+      wrap.insertAdjacentHTML('beforeend',
+        `<input type="radio" name="${name}" id="${id}" value="${i}" ${current == i ? 'checked' : ''}><label for="${id}">${i}</label>`);
+    }
+    return wrap;
+  }
+
+  function render() {
+    const group = $('groupSel').value, hide = $('hideNames').value === 'hide';
+    const list = $('list'); list.textContent = '';
+    for (const p of D.phrases.filter(p => !group || p.group === group)) {
+      const sec = document.createElement('section');
+      sec.className = 'phrase';
+      sec.setAttribute('aria-labelledby', 't_' + p.id);
+      sec.innerHTML = `<div class="meta">${p.id} · ${p.group} · ${p.focus} · ${p.lang === 'kk' ? 'казахский' : 'русский'}</div>
+        <p class="text" id="t_${p.id}" lang="${p.lang}"></p>
+        <table><thead><tr><th>Голос</th><th>Звук</th><th>Понятность</th><th>Естественность</th><th>Ошибки</th></tr></thead><tbody></tbody></table>`;
+      sec.querySelector('.text').textContent = p.text;
+      const tbody = sec.querySelector('tbody');
+      for (const v of D.voices) {
+        const tr = document.createElement('tr');
+        const name = hide ? codes[v.folder] : v.label;
+        const k = p.id + '|' + v.folder, r = ratings[k] || {};
+        const tdName = document.createElement('td'); tdName.textContent = name; tr.append(tdName);
+        const tdAudio = document.createElement('td');
+        if (v.have.includes(p.id)) {
+          const a = document.createElement('audio');
+          a.controls = true; a.preload = 'none'; a.src = `${v.folder}/${p.id}.mp3`;
+          a.setAttribute('aria-label', `${name}: ${p.id}`);
+          tdAudio.append(a);
+        } else { tdAudio.innerHTML = '<span class="missing">нет примера</span>'; }
+        tr.append(tdAudio);
+        const td1 = document.createElement('td'); td1.append(scoreGroup('c_' + k, r.c, `Понятность, ${name}`)); tr.append(td1);
+        const td2 = document.createElement('td'); td2.append(scoreGroup('n_' + k, r.n, `Естественность, ${name}`)); tr.append(td2);
+        const td3 = document.createElement('td');
+        const inp = document.createElement('input'); inp.type = 'text'; inp.value = r.e || ''; inp.setAttribute('aria-label', `Ошибки, ${name}`);
+        td3.append(inp); tr.append(td3);
+        tr.addEventListener('change', e => {
+          const rr = ratings[k] = ratings[k] || {};
+          if (e.target.name === 'c_' + k) rr.c = +e.target.value;
+          if (e.target.name === 'n_' + k) rr.n = +e.target.value;
+          if (e.target === inp) rr.e = inp.value;
+          save(); summary();
+        });
+        tbody.append(tr);
+      }
+      list.append(sec);
+    }
+    summary();
+  }
+
+  function summary() {
+    const lines = D.voices.map(v => {
+      const rs = D.phrases.map(p => ratings[p.id + '|' + v.folder]).filter(r => r && (r.c || r.n));
+      const avg = f => { const xs = rs.map(r => r[f]).filter(Boolean); return xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1) : '—'; };
+      return `${$('hideNames').value === 'hide' ? codes[v.folder] : v.label}: понятность ${avg('c')}, естественность ${avg('n')} (оценено ${rs.length})`;
+    });
+    $('summary').textContent = `Голосов: ${D.voices.length}, фраз: ${D.phrases.length}. ` + lines.join(' · ');
+  }
+
+  $('groupSel').addEventListener('change', render);
+  $('hideNames').addEventListener('change', render);
+  $('clearBtn').addEventListener('click', () => {
+    if (confirm('Удалить все оценки в этом браузере?')) { for (const k in ratings) delete ratings[k]; save(); render(); }
+  });
+  $('exportBtn').addEventListener('click', () => {
+    const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+    const rows = [['оценщик', 'фраза', 'группа', 'голос', 'код', 'понятность', 'естественность', 'ошибки'].map(q).join(';')];
+    for (const p of D.phrases) for (const v of D.voices) {
+      const r = ratings[p.id + '|' + v.folder];
+      if (r && (r.c || r.n || r.e)) rows.push([$('evaluator').value, p.id, p.group, v.label, codes[v.folder], r.c, r.n, r.e].map(q).join(';'));
+    }
+    const blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `aliya-tts-ratings-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+[
+  {
+    "model": "kk_KZ-raya-x_low",
+    "cpu_slowdown": 1,
+    "threads": 1,
+    "load_ms": 3006,
+    "infer_ms": 1129,
+    "audio_s": 12.7,
+    "crossOriginIsolated": true,
+    "rtf": 0.089
+  },
+  {
+    "model": "kk_KZ-issai-high",
+    "cpu_slowdown": 1,
+    "threads": 1,
+    "load_ms": 2559,
+    "infer_ms": 16847,
+    "audio_s": 12.35,
+    "crossOriginIsolated": true,
+    "rtf": 1.364
+  },
+  {
+    "model": "kk_KZ-raya-x_low",
+    "cpu_slowdown": 1,
+    "threads": 4,
+    "load_ms": 3045,
+    "infer_ms": 452,
+    "audio_s": 12.38,
+    "crossOriginIsolated": true,
+    "rtf": 0.037
+  },
+  {
+    "model": "kk_KZ-issai-high",
+    "cpu_slowdown": 1,
+    "threads": 4,
+    "load_ms": 2613,
+    "infer_ms": 5274,
+    "audio_s": 12.6,
+    "crossOriginIsolated": true,
+    "rtf": 0.419
+  },
+  {
+    "model": "kk_KZ-raya-x_low",
+    "cpu_slowdown": 4,
+    "threads": 1,
+    "load_ms": 13771,
+    "infer_ms": 4555,
+    "audio_s": 12.62,
+    "crossOriginIsolated": true,
+    "rtf": 0.361
+  },
+  {
+    "model": "kk_KZ-issai-high",
+    "cpu_slowdown": 4,
+    "threads": 1,
+    "load_ms": 11422,
+    "infer_ms": 65603,
+    "audio_s": 11.59,
+    "crossOriginIsolated": true,
+    "rtf": 5.66
+  },
+  {
+    "model": "kk_KZ-raya-x_low",
+    "cpu_slowdown": 4,
+    "threads": 4,
+    "load_ms": 13471,
+    "infer_ms": 1707,
+    "audio_s": 11.95,
+    "crossOriginIsolated": true,
+    "rtf": 0.143
+  },
+  {
+    "model": "kk_KZ-issai-high",
+    "cpu_slowdown": 4,
+    "threads": 4,
+    "load_ms": 10718,
+    "infer_ms": 20796,
+    "audio_s": 12.26,
+    "crossOriginIsolated": true,
+    "rtf": 1.696
+  }
+]
